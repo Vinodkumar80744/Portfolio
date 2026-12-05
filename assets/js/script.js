@@ -1,159 +1,119 @@
 'use strict';
 
+// Mobile contact sidebar
+const sidebar = document.querySelector('[data-sidebar]');
+const sidebarButton = document.querySelector('[data-sidebar-btn]');
 
+sidebarButton.addEventListener('click', () => {
+  const expanded = sidebar.classList.toggle('active');
+  sidebarButton.setAttribute('aria-expanded', String(expanded));
+  sidebarButton.querySelector('span').textContent = expanded ? 'Hide contacts' : 'Show contacts';
+});
 
-// element toggle function
-const elementToggleFunc = function (elem) { elem.classList.toggle("active"); }
+// Section navigation, including direct links and browser history
+const pages = [...document.querySelectorAll('[data-page]')];
+const navigation = [...document.querySelectorAll('[data-nav-link]')];
 
+function showPage(name, { scroll = true } = {}) {
+  if (!pages.some(page => page.dataset.page === name)) name = 'about';
 
-
-// sidebar variables
-const sidebar = document.querySelector("[data-sidebar]");
-const sidebarBtn = document.querySelector("[data-sidebar-btn]");
-
-// sidebar toggle functionality for mobile
-sidebarBtn.addEventListener("click", function () { elementToggleFunc(sidebar); });
-
-
-
-// testimonials variables
-const testimonialsItem = document.querySelectorAll("[data-testimonials-item]");
-const modalContainer = document.querySelector("[data-modal-container]");
-const modalCloseBtn = document.querySelector("[data-modal-close-btn]");
-const overlay = document.querySelector("[data-overlay]");
-
-// modal variable
-const modalImg = document.querySelector("[data-modal-img]");
-const modalTitle = document.querySelector("[data-modal-title]");
-const modalText = document.querySelector("[data-modal-text]");
-
-// modal toggle function
-const testimonialsModalFunc = function () {
-  modalContainer.classList.toggle("active");
-  overlay.classList.toggle("active");
-}
-
-// add click event to all modal items
-for (let i = 0; i < testimonialsItem.length; i++) {
-
-  testimonialsItem[i].addEventListener("click", function () {
-
-    modalImg.src = this.querySelector("[data-testimonials-avatar]").src;
-    modalImg.alt = this.querySelector("[data-testimonials-avatar]").alt;
-    modalTitle.innerHTML = this.querySelector("[data-testimonials-title]").innerHTML;
-    modalText.innerHTML = this.querySelector("[data-testimonials-text]").innerHTML;
-
-    testimonialsModalFunc();
-
+  pages.forEach(page => {
+    page.classList.toggle('active', page.dataset.page === name);
   });
 
-}
-
-// add click event to modal close button
-modalCloseBtn.addEventListener("click", testimonialsModalFunc);
-overlay.addEventListener("click", testimonialsModalFunc);
-
-
-
-// custom select variables
-const select = document.querySelector("[data-select]");
-const selectItems = document.querySelectorAll("[data-select-item]");
-const selectValue = document.querySelector("[data-selecct-value]");
-const filterBtn = document.querySelectorAll("[data-filter-btn]");
-
-select.addEventListener("click", function () { elementToggleFunc(this); });
-
-// add event in all select items
-for (let i = 0; i < selectItems.length; i++) {
-  selectItems[i].addEventListener("click", function () {
-
-    let selectedValue = this.innerText.toLowerCase();
-    selectValue.innerText = this.innerText;
-    elementToggleFunc(select);
-    filterFunc(selectedValue);
-
-  });
-}
-
-// filter variables
-const filterItems = document.querySelectorAll("[data-filter-item]");
-
-const filterFunc = function (selectedValue) {
-
-  for (let i = 0; i < filterItems.length; i++) {
-
-    if (selectedValue === "all") {
-      filterItems[i].classList.add("active");
-    } else if (selectedValue === filterItems[i].dataset.category) {
-      filterItems[i].classList.add("active");
-    } else {
-      filterItems[i].classList.remove("active");
-    }
-
-  }
-
-}
-
-// add event in all filter button items for large screen
-let lastClickedBtn = filterBtn[0];
-
-for (let i = 0; i < filterBtn.length; i++) {
-
-  filterBtn[i].addEventListener("click", function () {
-
-    let selectedValue = this.innerText.toLowerCase();
-    selectValue.innerText = this.innerText;
-    filterFunc(selectedValue);
-
-    lastClickedBtn.classList.remove("active");
-    this.classList.add("active");
-    lastClickedBtn = this;
-
+  navigation.forEach(button => {
+    const active = button.dataset.navLink === name;
+    button.classList.toggle('active', active);
+    if (active) button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
   });
 
+  if (scroll) window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
+function navigate(name) {
+  if (location.hash !== '#' + name) location.hash = name;
+  showPage(name);
+}
 
+navigation.forEach(button => {
+  button.addEventListener('click', () => navigate(button.dataset.navLink));
+});
 
-// contact form variables
-const form = document.querySelector("[data-form]");
-const formInputs = document.querySelectorAll("[data-form-input]");
-const formBtn = document.querySelector("[data-form-btn]");
+document.querySelectorAll('[data-go]').forEach(button => {
+  button.addEventListener('click', () => navigate(button.dataset.go));
+});
 
-// add event to all form input field
-for (let i = 0; i < formInputs.length; i++) {
-  formInputs[i].addEventListener("input", function () {
+window.addEventListener('hashchange', () => showPage(location.hash.slice(1)));
+showPage(location.hash.slice(1), { scroll: false });
 
-    // check form validation
-    if (form.checkValidity()) {
-      formBtn.removeAttribute("disabled");
-    } else {
-      formBtn.setAttribute("disabled", "");
-    }
+// Project category and text filters
+const filterButtons = [...document.querySelectorAll('[data-filter]')];
+const projectCards = [...document.querySelectorAll('.project-card')];
+const search = document.querySelector('#project-search');
+const count = document.querySelector('#project-count');
+const empty = document.querySelector('#empty-state');
+let category = 'All';
 
+function updateProjects() {
+  const query = search.value.trim().toLowerCase();
+  const words = query.split(/\s+/).filter(Boolean);
+  let visible = 0;
+
+  projectCards.forEach(card => {
+    const categoryMatch = category === 'All' || card.dataset.category === category;
+    const text = card.textContent.toLowerCase();
+    const searchMatch = words.every(word => text.includes(word));
+
+    card.hidden = !(categoryMatch && searchMatch);
+    if (!card.hidden) visible += 1;
   });
-}
 
-
-
-// page navigation variables
-const navigationLinks = document.querySelectorAll("[data-nav-link]");
-const pages = document.querySelectorAll("[data-page]");
-
-// add event to all nav link
-for (let i = 0; i < navigationLinks.length; i++) {
-  navigationLinks[i].addEventListener("click", function () {
-
-    for (let i = 0; i < pages.length; i++) {
-      if (this.innerHTML.toLowerCase() === pages[i].dataset.page) {
-        pages[i].classList.add("active");
-        navigationLinks[i].classList.add("active");
-        window.scrollTo(0, 0);
-      } else {
-        pages[i].classList.remove("active");
-        navigationLinks[i].classList.remove("active");
-      }
-    }
-
+  filterButtons.forEach(button => {
+    const active = button.dataset.filter === category;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', String(active));
   });
+
+  count.textContent = visible === projectCards.length
+    ? visible + ' projects'
+    : visible + ' of ' + projectCards.length + ' projects';
+
+  empty.hidden = visible !== 0;
 }
+
+filterButtons.forEach(button => {
+  button.addEventListener('click', () => {
+    category = button.dataset.filter;
+    updateProjects();
+  });
+});
+
+search.addEventListener('input', updateProjects);
+document.querySelector('#clear-filters').addEventListener('click', () => {
+  category = 'All';
+  search.value = '';
+  updateProjects();
+  search.focus();
+});
+
+updateProjects();
+
+// Static contact form: open an email draft, never claim a message was sent.
+const form = document.querySelector('[data-form]');
+const feedback = document.querySelector('[data-form-feedback]');
+form.addEventListener('submit', event => {
+  event.preventDefault();
+  if (!form.reportValidity()) return;
+
+  const values = new FormData(form);
+  const name = String(values.get('fullname')).trim();
+  const email = String(values.get('email')).trim();
+  const message = String(values.get('message')).trim();
+  const subject = 'Portfolio enquiry from ' + name;
+  const body = message + '\n\nFrom: ' + name + '\nEmail: ' + email;
+
+  feedback.textContent = 'Your email draft is ready to open. Send it from your email app; no message has been sent yet.';
+  location.href = 'mailto:nathivinodkumar23@gmail.com?subject='
+    + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+});
